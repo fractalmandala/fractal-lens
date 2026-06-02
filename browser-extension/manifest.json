@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Fractal Lens Browser Extension",
+  "version": "0.1.0",
+  "description": "Add the current page to Fractal Lens through the fractallens:// URL scheme.",
+  "permissions": ["contextMenus", "activeTab", "storage"],
+  "action": {
+    "default_title": "Fractal Lens",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "128": "icons/fractal-lens-logo-transparent.png"
+  }
+}

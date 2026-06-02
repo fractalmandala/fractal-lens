@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Fractal Lens</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="icons/fractal-lens-logo-transparent.png" alt="">
+        <h1>Fractal Lens</h1>
+      </header>
+      <section class="preview">
+        <div id="title" class="title">Current page</div>
+        <div id="url" class="url"></div>
+      </section>
+      <label>
+        Group
+        <select id="group"></select>
+      </label>
+      <div class="actions">
+        <button id="quickAdd">Quick Add</button>
+        <button id="add">Add...</button>
+      </div>
+      <button id="openApp" class="secondary">Open in Fractal Lens</button>
+      <details>
+        <summary>Extension groups</summary>
+        <textarea id="groupsText" rows="8"></textarea>
+        <button id="saveGroups" class="secondary">Save Groups</button>
+      </details>
+      <p id="status" role="status"></p>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

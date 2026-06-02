@@ -1,0 +1,863 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Fractal Lens Extension Prototype</title>
+	<style>
+		:root {
+			--color-primary: #ffffff;
+			--color-secondary: #959595;
+			--color-button-text: #e7e7e7;
+			--color-button-fill: #e7e7e7;
+			--color-button-fill-dark: #404040;
+			--color-lowest: #070807;
+			--color-panel: #0e0e0e;
+			--color-panel-2: #121212;
+			--color-main-surface: #080808;
+			--color-border: #1b1b1b;
+			--color-border-card: #2a2a2a;
+			--color-theme: #3c9a24;
+			--color-card-link: #9bb7ff;
+			--shadow-window: 0 24px 90px rgba(0, 0, 0, 0.62);
+			--font-ui: "Google Sans", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+		}
+
+		* {
+			box-sizing: border-box;
+		}
+
+		body {
+			min-height: 100vh;
+			margin: 0;
+			color: var(--color-primary);
+			background:
+				radial-gradient(circle at 18% 18%, rgba(60, 154, 36, 0.18), transparent 26%),
+				radial-gradient(circle at 82% 66%, rgba(69, 132, 255, 0.14), transparent 24%),
+				linear-gradient(135deg, #181818, #050505 52%, #111);
+			font-family: var(--font-ui);
+			letter-spacing: 0;
+		}
+
+		button,
+		select,
+		textarea {
+			font: inherit;
+		}
+
+		button,
+		select,
+		summary,
+		.interactive {
+			cursor: pointer;
+		}
+
+		.prototype-shell {
+			display: grid;
+			grid-template-columns: minmax(360px, 1fr) 420px;
+			gap: 32px;
+			align-items: start;
+			width: min(1180px, calc(100vw - 48px));
+			margin: 0 auto;
+			padding: 32px 0;
+		}
+
+		.design-notes {
+			min-height: calc(100vh - 64px);
+			padding: 24px;
+			background: rgba(14, 14, 14, 0.72);
+			border: 1px solid rgba(255, 255, 255, 0.08);
+			box-shadow: var(--shadow-window);
+			backdrop-filter: blur(18px);
+		}
+
+		.design-notes h1 {
+			margin: 0 0 8px;
+			font-size: 20px;
+			line-height: 110%;
+			font-weight: 600;
+		}
+
+		.design-notes p {
+			max-width: 64ch;
+			margin: 0;
+			color: var(--color-secondary);
+			font-size: 12px;
+			line-height: 150%;
+			font-weight: 400;
+		}
+
+		.state-grid {
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 8px;
+			margin-top: 24px;
+		}
+
+		.state-button {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			min-height: 32px;
+			padding: 8px 10px;
+			color: var(--color-button-text);
+			background: var(--color-button-fill-dark);
+			border: 1px solid transparent;
+			border-radius: 2px;
+			font-size: 10px;
+			line-height: 100%;
+			font-weight: 400;
+		}
+
+		.state-button:hover,
+		.state-button.active {
+			color: var(--color-primary);
+			background: var(--color-theme);
+		}
+
+		.browser-stage {
+			display: grid;
+			gap: 16px;
+			margin-top: 24px;
+		}
+
+		.browser-window {
+			overflow: hidden;
+			background: #101010;
+			border: 1px solid #303030;
+			box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+		}
+
+		.browser-bar {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			height: 42px;
+			padding: 0 12px;
+			background: #202020;
+			border-bottom: 1px solid #303030;
+		}
+
+		.dot {
+			width: 10px;
+			height: 10px;
+			border-radius: 50%;
+			background: #525252;
+		}
+
+		.address {
+			flex: 1;
+			overflow: hidden;
+			padding: 7px 10px;
+			color: #b8b8b8;
+			background: #121212;
+			border: 1px solid #353535;
+			border-radius: 999px;
+			font-size: 11px;
+			white-space: nowrap;
+			text-overflow: ellipsis;
+		}
+
+		.extension-chip {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			width: 28px;
+			height: 28px;
+			color: var(--color-primary);
+			background: var(--color-theme);
+			border-radius: 50%;
+			font-size: 15px;
+			font-weight: 600;
+		}
+
+		.page-mock {
+			display: grid;
+			gap: 14px;
+			padding: 24px;
+			min-height: 260px;
+			background:
+				linear-gradient(90deg, rgba(255, 255, 255, 0.05), transparent),
+				#080808;
+		}
+
+		.page-line {
+			height: 10px;
+			background: #242424;
+		}
+
+		.page-line.large {
+			width: 64%;
+			height: 24px;
+			background: #f1f1f1;
+		}
+
+		.page-line.medium {
+			width: 78%;
+		}
+
+		.page-line.short {
+			width: 42%;
+		}
+
+		.preview-column {
+			position: sticky;
+			top: 24px;
+			display: grid;
+			gap: 16px;
+		}
+
+		.popup-frame {
+			width: 360px;
+			justify-self: center;
+			padding: 10px;
+			background: #202020;
+			border: 1px solid #3a3a3a;
+			box-shadow: var(--shadow-window);
+		}
+
+		.popup-window {
+			width: 320px;
+			margin: 0 auto;
+			color: var(--color-primary);
+			background: var(--color-panel);
+			border: 1px solid var(--color-border);
+		}
+
+		.popup-main {
+			display: flex;
+			flex-direction: column;
+			gap: 16px;
+			padding: 16px;
+		}
+
+		.popup-header {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 12px;
+		}
+
+		.brand {
+			display: flex;
+			align-items: center;
+			min-width: 0;
+			gap: 8px;
+		}
+
+		.brand-mark {
+			display: grid;
+			place-items: center;
+			width: 20px;
+			height: 20px;
+			flex: 0 0 auto;
+			color: var(--color-primary);
+			background: var(--color-theme);
+			border-radius: 50%;
+		}
+
+		.brand-mark svg,
+		.button-icon svg,
+		.context-icon svg {
+			display: block;
+			width: 100%;
+			height: 100%;
+		}
+
+		.popup-title {
+			margin: 0;
+			color: var(--color-primary);
+			font-size: 18px;
+			line-height: 110%;
+			font-weight: 600;
+		}
+
+		.micro-button {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			width: 24px;
+			height: 24px;
+			padding: 0;
+			color: var(--color-button-fill);
+			background: transparent;
+			border: 0;
+		}
+
+		.micro-button:hover {
+			color: var(--color-primary);
+		}
+
+		.preview-card {
+			display: grid;
+			gap: 8px;
+			padding: 12px;
+			background: var(--color-panel-2);
+			border: 1px solid var(--color-border-card);
+			border-radius: 2px;
+		}
+
+		.current-title {
+			display: -webkit-box;
+			overflow: hidden;
+			margin: 0;
+			color: var(--color-primary);
+			font-size: 14px;
+			line-height: 120%;
+			font-weight: 600;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+		}
+
+		.current-url,
+		.current-description {
+			overflow: hidden;
+			margin: 0;
+			color: var(--color-secondary);
+			font-size: 10px;
+			line-height: 130%;
+			font-weight: 400;
+			text-overflow: ellipsis;
+		}
+
+		.current-url {
+			color: var(--color-card-link);
+			white-space: nowrap;
+		}
+
+		.current-description {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+		}
+
+		.field {
+			display: grid;
+			gap: 4px;
+		}
+
+		.field-label {
+			color: var(--color-secondary);
+			font-size: 10px;
+			line-height: 100%;
+			font-weight: 400;
+		}
+
+		.select-wrap {
+			position: relative;
+		}
+
+		.select-wrap::after {
+			position: absolute;
+			right: 8px;
+			top: 50%;
+			width: 8px;
+			height: 8px;
+			border-right: 2px solid var(--color-button-fill);
+			border-bottom: 2px solid var(--color-button-fill);
+			content: "";
+			pointer-events: none;
+			transform: translateY(-68%) rotate(45deg);
+		}
+
+		select {
+			width: 100%;
+			appearance: none;
+			padding: 7px 28px 7px 8px;
+			color: var(--color-primary);
+			background: var(--color-lowest);
+			border: 1px solid var(--color-border);
+			border-radius: 2px;
+			font-size: 12px;
+			line-height: 100%;
+			font-weight: 400;
+		}
+
+		.action-grid {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 8px;
+		}
+
+		.extension-button {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			gap: 8px;
+			min-height: 32px;
+			padding: 8px 10px;
+			color: var(--color-primary);
+			background: var(--color-theme);
+			border: 0;
+			border-radius: 2px;
+			font-size: 10px;
+			line-height: 100%;
+			font-weight: 400;
+		}
+
+		.extension-button:hover {
+			background: #48b42c;
+		}
+
+		.extension-button.secondary {
+			color: var(--color-button-text);
+			background: var(--color-button-fill-dark);
+		}
+
+		.extension-button.secondary:hover {
+			color: var(--color-primary);
+			background: var(--color-theme);
+		}
+
+		.button-icon {
+			display: inline-flex;
+			width: 16px;
+			height: 16px;
+			color: currentColor;
+		}
+
+		.status-row {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			min-height: 28px;
+			padding: 8px;
+			color: var(--color-secondary);
+			background: var(--color-lowest);
+			border: 1px solid var(--color-border-card);
+			font-size: 10px;
+			line-height: 130%;
+			font-weight: 400;
+		}
+
+		.status-dot {
+			width: 8px;
+			height: 8px;
+			flex: 0 0 auto;
+			border-radius: 50%;
+			background: var(--color-theme);
+		}
+
+		details {
+			display: grid;
+			gap: 8px;
+		}
+
+		details[open] {
+			gap: 10px;
+		}
+
+		summary {
+			color: var(--color-button-text);
+			font-size: 10px;
+			line-height: 100%;
+			font-weight: 400;
+			list-style: none;
+		}
+
+		summary::-webkit-details-marker {
+			display: none;
+		}
+
+		summary:hover {
+			color: var(--color-primary);
+		}
+
+		.group-editor {
+			display: grid;
+			gap: 8px;
+			margin-top: 10px;
+		}
+
+		textarea {
+			width: 100%;
+			min-height: 120px;
+			resize: vertical;
+			padding: 8px;
+			color: var(--color-primary);
+			background: var(--color-lowest);
+			border: 1px solid var(--color-border);
+			border-radius: 2px;
+			font-size: 12px;
+			line-height: 140%;
+			font-weight: 400;
+		}
+
+		.simulated-context,
+		.fallback-card,
+		.event-log {
+			width: 360px;
+			justify-self: center;
+			padding: 16px;
+			background: var(--color-panel);
+			border: 1px solid var(--color-border);
+			box-shadow: var(--shadow-window);
+		}
+
+		.panel-heading {
+			margin: 0 0 12px;
+			color: var(--color-primary);
+			font-size: 16px;
+			line-height: 110%;
+			font-weight: 600;
+		}
+
+		.context-menu {
+			display: grid;
+			gap: 2px;
+			padding: 6px;
+			background: #1c1c1c;
+			border: 1px solid #353535;
+			box-shadow: 0 18px 32px rgba(0, 0, 0, 0.42);
+		}
+
+		.context-item {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			width: 100%;
+			padding: 8px;
+			color: var(--color-button-text);
+			background: transparent;
+			border: 0;
+			text-align: left;
+			font-size: 12px;
+			line-height: 100%;
+			font-weight: 400;
+		}
+
+		.context-item:hover {
+			color: var(--color-primary);
+			background: var(--color-theme);
+		}
+
+		.context-icon {
+			width: 16px;
+			height: 16px;
+			color: currentColor;
+		}
+
+		.fallback-card {
+			display: none;
+			gap: 12px;
+		}
+
+		.fallback-card.active {
+			display: grid;
+		}
+
+		.fallback-card p {
+			margin: 0;
+			color: var(--color-secondary);
+			font-size: 12px;
+			line-height: 145%;
+		}
+
+		.event-log {
+			display: grid;
+			gap: 8px;
+		}
+
+		.log-list {
+			display: grid;
+			gap: 6px;
+			max-height: 180px;
+			overflow: auto;
+			padding: 8px;
+			background: var(--color-lowest);
+			border: 1px solid var(--color-border-card);
+		}
+
+		.log-item {
+			color: var(--color-secondary);
+			font-size: 10px;
+			line-height: 130%;
+			font-weight: 400;
+		}
+
+		@media (max-width: 900px) {
+			.prototype-shell {
+				grid-template-columns: 1fr;
+			}
+
+			.preview-column {
+				position: static;
+			}
+		}
+	</style>
+</head>
+<body>
+	<div class="prototype-shell">
+		<section class="design-notes">
+			<h1>Fractal Lens Browser Extension Prototype</h1>
+			<p>
+				Interactive HTML prototype for finalizing the side-loaded Manifest V3 extension UI before implementation.
+				The popup uses Fractal Lens app tokens, compact 320px browser-extension sizing, extension-owned group
+				settings, URL-scheme actions, and simulated fallback/status states.
+			</p>
+
+			<div class="state-grid" aria-label="Prototype states">
+				<button class="state-button active" data-mode="popup">Popup</button>
+				<button class="state-button" data-mode="context">Context Menu</button>
+				<button class="state-button" data-mode="fallback">Fallback</button>
+			</div>
+
+			<div class="browser-stage">
+				<div class="browser-window" aria-label="Browser page mock">
+					<div class="browser-bar">
+						<span class="dot"></span>
+						<span class="dot"></span>
+						<span class="dot"></span>
+						<div class="address">https://www.youtube.com/watch?v=fractal-lens-demo</div>
+						<div class="extension-chip" title="Fractal Lens">f</div>
+					</div>
+					<div class="page-mock">
+						<div class="page-line large"></div>
+						<div class="page-line medium"></div>
+						<div class="page-line medium"></div>
+						<div class="page-line short"></div>
+					</div>
+				</div>
+
+				<div class="simulated-context" id="contextPanel" hidden>
+					<h2 class="panel-heading">Right-Click Menu</h2>
+					<div class="context-menu" role="menu">
+						<button class="context-item" id="contextAdd" role="menuitem">
+							<span class="context-icon" aria-hidden="true">
+								<svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+							</span>
+							Add to Fractal Lens...
+						</button>
+						<button class="context-item" id="contextQuick" role="menuitem">
+							<span class="context-icon" aria-hidden="true">
+								<svg viewBox="0 0 24 24" fill="none"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+							</span>
+							<span>Quick Add to <span id="contextGroupName">Other</span></span>
+						</button>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<aside class="preview-column" aria-label="Extension popup preview">
+			<div class="popup-frame" id="popupPanel">
+				<div class="popup-window">
+					<main class="popup-main">
+						<header class="popup-header">
+							<div class="brand">
+								<div class="brand-mark" aria-hidden="true">
+									<svg viewBox="0 0 24 24" fill="none"><path d="M8.5 12.5 6.8 14.2a3 3 0 0 0 4.2 4.2l2.3-2.3M15.5 11.5l1.7-1.7a3 3 0 1 0-4.2-4.2l-2.3 2.3M9.2 14.8l5.6-5.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+								</div>
+								<h2 class="popup-title">Fractal Lens</h2>
+							</div>
+							<button class="micro-button" id="simulateMissingApp" title="Simulate app missing" aria-label="Simulate app missing">
+								<svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M12 8v5M12 17h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+							</button>
+						</header>
+
+						<section class="preview-card" aria-label="Current page preview">
+							<h3 class="current-title" id="pageTitle">Fractal Lens Extension Demo: organizing links from the browser</h3>
+							<p class="current-description" id="pageDescription">Send the current page to Fractal Lens with title, URL, selected group, and quick-add behavior.</p>
+							<p class="current-url" id="pageUrl">https://www.youtube.com/watch?v=fractal-lens-demo</p>
+						</section>
+
+						<label class="field">
+							<span class="field-label">Group</span>
+							<span class="select-wrap">
+								<select id="groupSelect"></select>
+							</span>
+						</label>
+
+						<div class="action-grid">
+							<button class="extension-button" id="quickAdd">
+								<span class="button-icon" aria-hidden="true">
+									<svg viewBox="0 0 24 24" fill="none"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+								</span>
+								Quick Add
+							</button>
+							<button class="extension-button secondary" id="normalAdd">
+								<span class="button-icon" aria-hidden="true">
+									<svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+								</span>
+								Add...
+							</button>
+						</div>
+
+						<button class="extension-button secondary" id="openApp">
+							<span class="button-icon" aria-hidden="true">
+								<svg viewBox="0 0 24 24" fill="none"><path d="M8 7h9v9M17 7 7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+							</span>
+							Open in Fractal Lens
+						</button>
+
+						<details>
+							<summary>Extension groups</summary>
+							<div class="group-editor">
+								<textarea id="groupsText" spellcheck="false"></textarea>
+								<button class="extension-button secondary" id="saveGroups">Save Groups</button>
+							</div>
+						</details>
+
+						<div class="status-row" role="status" aria-live="polite">
+							<span class="status-dot"></span>
+							<span id="statusText">Ready. Select a group and choose an action.</span>
+						</div>
+					</main>
+				</div>
+			</div>
+
+			<div class="fallback-card" id="fallbackPanel">
+				<h2 class="panel-heading">Fractal Lens did not open</h2>
+				<p>The URL scheme could not be handled. Start Fractal Lens, confirm the app bundle is installed, then try again.</p>
+				<button class="extension-button" id="retryOpen">Try Again</button>
+			</div>
+
+			<div class="event-log">
+				<h2 class="panel-heading">Prototype Events</h2>
+				<div class="log-list" id="logList"></div>
+			</div>
+		</aside>
+	</div>
+
+	<script>
+		const defaultGroups = [
+			"AI",
+			"Design & Webdev",
+			"Svelte",
+			"YouTube",
+			"GitHub",
+			"Google",
+			"Civitai",
+			"AI Chat",
+			"Twitter",
+			"Social",
+			"Starred",
+			"Other"
+		];
+
+		const state = {
+			groups: [...defaultGroups],
+			lastGroup: "Other",
+			appAvailable: true
+		};
+
+		const groupSelect = document.querySelector("#groupSelect");
+		const groupsText = document.querySelector("#groupsText");
+		const statusText = document.querySelector("#statusText");
+		const logList = document.querySelector("#logList");
+		const contextGroupName = document.querySelector("#contextGroupName");
+		const popupPanel = document.querySelector("#popupPanel");
+		const contextPanel = document.querySelector("#contextPanel");
+		const fallbackPanel = document.querySelector("#fallbackPanel");
+
+		function normalizeGroups(value) {
+			const list = value
+				.split("\n")
+				.map((group) => group.trim())
+				.filter(Boolean);
+			const unique = [...new Set(list)];
+			if (!unique.some((group) => group.toLowerCase() === "other")) unique.push("Other");
+			return unique.length ? unique : [...defaultGroups];
+		}
+
+		function hydrateGroups() {
+			groupSelect.replaceChildren(...state.groups.map((group) => {
+				const option = document.createElement("option");
+				option.value = group;
+				option.textContent = group;
+				option.selected = group === state.lastGroup;
+				return option;
+			}));
+			groupsText.value = state.groups.join("\n");
+			contextGroupName.textContent = state.lastGroup;
+		}
+
+		function buildSchemeURL({ quick }) {
+			const params = new URLSearchParams({
+				url: document.querySelector("#pageUrl").textContent,
+				title: document.querySelector("#pageTitle").textContent,
+				description: document.querySelector("#pageDescription").textContent,
+				thumbnail: "",
+				group: state.lastGroup
+			});
+			if (quick) params.set("quick", "true");
+			if (state.lastGroup.toLowerCase() === "starred") params.set("starred", "true");
+			return `fractallens://add?${params.toString()}`;
+		}
+
+		function setStatus(message) {
+			statusText.textContent = message;
+		}
+
+		function log(message) {
+			const item = document.createElement("div");
+			item.className = "log-item";
+			item.textContent = `${new Date().toLocaleTimeString()} - ${message}`;
+			logList.prepend(item);
+		}
+
+		function sendToApp({ quick }) {
+			state.lastGroup = groupSelect.value || "Other";
+			contextGroupName.textContent = state.lastGroup;
+			const scheme = buildSchemeURL({ quick });
+			if (!state.appAvailable) {
+				showMode("fallback");
+				setStatus("Fractal Lens did not open.");
+				log(`Fallback opened for ${scheme}`);
+				return;
+			}
+			setStatus(quick ? `Quick Add sent to ${state.lastGroup}.` : "Opening Add Link modal in Fractal Lens.");
+			log(`${quick ? "Quick Add" : "Add"} -> ${scheme}`);
+		}
+
+		function showMode(mode) {
+			document.querySelectorAll(".state-button").forEach((button) => {
+				button.classList.toggle("active", button.dataset.mode === mode);
+			});
+			popupPanel.hidden = mode === "context";
+			contextPanel.hidden = mode !== "context";
+			fallbackPanel.classList.toggle("active", mode === "fallback");
+			if (mode !== "fallback") fallbackPanel.classList.remove("active");
+		}
+
+		document.querySelector("#quickAdd").addEventListener("click", () => sendToApp({ quick: true }));
+		document.querySelector("#normalAdd").addEventListener("click", () => sendToApp({ quick: false }));
+		document.querySelector("#openApp").addEventListener("click", () => {
+			setStatus("Opening Fractal Lens.");
+			log("Open app -> fractallens://add with current page preview.");
+		});
+		document.querySelector("#saveGroups").addEventListener("click", () => {
+			state.groups = normalizeGroups(groupsText.value);
+			state.lastGroup = state.groups.includes(state.lastGroup) ? state.lastGroup : "Other";
+			hydrateGroups();
+			setStatus("Saved extension groups.");
+			log(`Saved ${state.groups.length} extension groups.`);
+		});
+		document.querySelector("#simulateMissingApp").addEventListener("click", () => {
+			state.appAvailable = !state.appAvailable;
+			setStatus(state.appAvailable ? "App availability restored." : "App missing simulation enabled.");
+			log(state.appAvailable ? "App available simulation restored." : "App missing simulation enabled.");
+		});
+		document.querySelector("#retryOpen").addEventListener("click", () => {
+			state.appAvailable = true;
+			showMode("popup");
+			setStatus("Retry succeeded. Fractal Lens opened.");
+			log("Retry succeeded.");
+		});
+		document.querySelector("#contextAdd").addEventListener("click", () => sendToApp({ quick: false }));
+		document.querySelector("#contextQuick").addEventListener("click", () => sendToApp({ quick: true }));
+		groupSelect.addEventListener("change", () => {
+			state.lastGroup = groupSelect.value || "Other";
+			contextGroupName.textContent = state.lastGroup;
+			setStatus(`Selected ${state.lastGroup}.`);
+			log(`Selected group ${state.lastGroup}.`);
+		});
+		document.querySelectorAll(".state-button").forEach((button) => {
+			button.addEventListener("click", () => showMode(button.dataset.mode));
+		});
+
+		hydrateGroups();
+		log("Prototype loaded.");
+	</script>
+</body>
+</html>
